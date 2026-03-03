@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Recepcji | Dental House</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { black: '#0A0A0A', white: '#FFFFFF', brass: '#B59461', stone: '#F2F2F2' }
+                    },
+                    fontFamily: { sans: ['Montserrat', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-brand-stone text-brand-black font-sans antialiased p-8">
+
+    <div id="loginOverlay" class="fixed inset-0 bg-brand-black z-[200] flex items-center justify-center p-6">
+        <div class="max-w-sm w-full space-y-8">
+            <h1 class="text-white text-center font-900 text-3xl uppercase tracking-tighter">Panel Sterowania</h1>
+            <input type="password" id="adminPass" placeholder="Hasło dostępu" class="w-full bg-white/10 border border-white/20 p-4 text-white focus:outline-none focus:border-brand-brass font-mono">
+            <button onclick="login()" class="w-full bg-brand-brass text-brand-black font-bold p-4 uppercase tracking-widest hover:bg-white transition-all">Zaloguj</button>
+        </div>
+    </div>
+
+    <header class="mb-12 flex justify-between items-end border-b border-brand-black/10 pb-8">
+        <div>
+            <span class="font-mono text-[10px] text-brand-brass mb-2 block uppercase tracking-[0.5em]">System Zarządzania</span>
+            <h1 class="text-5xl font-900 uppercase tracking-tighter">Wizyty.</h1>
+        </div>
+        <div class="flex space-x-4">
+            <button onclick="toggleAddModal()" class="bg-brand-black text-white font-bold px-6 py-2 uppercase text-[10px] tracking-widest hover:bg-brand-brass hover:text-black transition-all">+ Nowa Wizyta</button>
+            <button onclick="toggleVacationModal()" class="bg-brand-brass text-brand-black font-bold px-6 py-2 uppercase text-[10px] tracking-widest hover:bg-brand-black hover:text-white transition-all">☀ Zablokuj Dzień (Urlop)</button>
+            <button onclick="loadAppointments()" class="font-mono text-[10px] uppercase tracking-widest border border-brand-black/20 px-6 py-2 hover:bg-brand-black hover:text-white transition-all">Odśwież</button>
+        </div>
+    </header>
+
+    <!-- Modal Masowego Urlopu -->
+    <div id="vacationModal" class="fixed inset-0 z-[200] hidden bg-brand-black/90 backdrop-blur-md flex items-center justify-center p-6">
+        <div class="bg-brand-stone p-12 max-w-sm w-full relative">
+            <button onclick="toggleVacationModal()" class="absolute top-6 right-6 font-mono">✕</button>
+            <span class="font-mono text-[10px] text-brand-brass mb-4 block uppercase tracking-widest">Blokada Całego Dnia</span>
+            <h2 class="text-3xl font-900 uppercase tracking-tighter mb-8">Urlop / Wolne.</h2>
+            <form id="vacationForm" class="space-y-6">
+                <div>
+                    <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-2">Lekarz</label>
+                    <select id="vacProvider" required class="w-full border-b border-black/10 p-3 focus:outline-none bg-transparent">
+                        <option value="Katarzyna Giemza">dr Katarzyna Giemza</option>
+                        <option value="Filip">dr Filip</option>
+                        <option value="Magda">dr Magda (Higienistka)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-2">Data</label>
+                    <input type="date" id="vacDate" required class="w-full border-b border-black/10 p-3 focus:outline-none bg-transparent">
+                </div>
+                <button type="submit" class="w-full bg-brand-black text-white p-4 font-bold uppercase tracking-widest mt-6">Zablokuj wszystkie sloty</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Dodawania Wizyty -->
+    <div id="addModal" class="fixed inset-0 z-[200] hidden bg-brand-black/90 backdrop-blur-md flex items-center justify-center p-6">
+        <div class="bg-brand-white p-12 max-w-lg w-full relative">
+            <button onclick="toggleAddModal()" class="absolute top-6 right-6 font-mono">✕</button>
+            <h2 class="text-3xl font-900 uppercase tracking-tighter mb-8">Nowa Rezerwacja.</h2>
+            <form id="addForm" class="space-y-4">
+                <input type="text" id="addName" placeholder="Pacjent (lub 'URLOP')" required class="w-full border-b border-black/10 p-3 focus:outline-none">
+                <input type="tel" id="addPhone" placeholder="Telefon" class="w-full border-b border-black/10 p-3 focus:outline-none">
+                <select id="addProvider" required class="w-full border-b border-black/10 p-3 focus:outline-none bg-transparent">
+                    <option value="Katarzyna Giemza">dr Katarzyna Giemza</option>
+                    <option value="Filip">dr Filip</option>
+                    <option value="Magda">dr Magda (Higienistka)</option>
+                </select>
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="date" id="addDate" required class="w-full border-b border-black/10 p-3 focus:outline-none bg-transparent">
+                    <select id="addTime" required class="w-full border-b border-black/10 p-3 focus:outline-none bg-transparent">
+                        <option value="09:00">09:00</option>
+                        <option value="10:00">10:00</option>
+                        <option value="11:00">11:00</option>
+                        <option value="12:00">12:00</option>
+                        <option value="13:00">13:00</option>
+                        <option value="14:00">14:00</option>
+                        <option value="15:00">15:00</option>
+                        <option value="16:00">16:00</option>
+                        <option value="17:00">17:00</option>
+                    </select>
+                </div>
+                <input type="text" id="addReason" placeholder="Uwagi" class="w-full border-b border-black/10 p-3 focus:outline-none">
+                <button type="submit" class="w-full bg-brand-black text-white p-4 font-bold uppercase tracking-widest mt-6">Zapisz wizytę</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="font-mono text-[10px] uppercase tracking-widest text-gray-500 border-b border-brand-black/10">
+                    <th class="py-4 px-6">Pacjent & Kontakt</th>
+                    <th class="py-4 px-6">Lekarz</th>
+                    <th class="py-4 px-6">Cel wizyty</th>
+                    <th class="py-4 px-6">Data & Godzina</th>
+                    <th class="py-4 px-6">Status</th>
+                    <th class="py-4 px-6 text-right">Akcje</th>
+                </tr>
+            </thead>
+            <tbody id="appointmentTable" class="font-medium">
+                <!-- Dane zostaną wczytane dynamicznie -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let currentPass = '';
+
+        function toggleAddModal() {
+            document.getElementById('addModal').classList.toggle('hidden');
+        }
+
+        function toggleVacationModal() {
+            document.getElementById('vacationModal').classList.toggle('hidden');
+        }
+
+        async function login() {
+            const pass = document.getElementById('adminPass').value;
+            currentPass = pass;
+            const success = await loadAppointments();
+            if (success) {
+                document.getElementById('loginOverlay').classList.add('hidden');
+            } else {
+                alert('Błędne hasło');
+            }
+        }
+
+        document.getElementById('vacationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!confirm('Czy na pewno chcesz zablokować CAŁY DZIEŃ dla tego lekarza?')) return;
+
+            const data = {
+                date: document.getElementById('vacDate').value,
+                provider: document.getElementById('vacProvider').value
+            };
+
+            const response = await fetch('/api/admin/vacation', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'x-admin-password': currentPass
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                e.target.reset();
+                toggleVacationModal();
+                loadAppointments();
+            } else {
+                alert('Błąd podczas ustawiania urlopu.');
+            }
+        });
+
+        document.getElementById('addForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('addName').value,
+                phone: document.getElementById('addPhone').value,
+                date: document.getElementById('addDate').value,
+                time: document.getElementById('addTime').value,
+                provider: document.getElementById('addProvider').value,
+                reason: document.getElementById('addReason').value
+            };
+
+            const response = await fetch('/api/admin/appointments', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'x-admin-password': currentPass
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                e.target.reset();
+                toggleAddModal();
+                loadAppointments();
+            } else {
+                alert('Błąd podczas dodawania wizyty.');
+            }
+        });
+
+        async function loadAppointments() {
+            try {
+                const response = await fetch('/api/admin/appointments', {
+                    headers: { 'x-admin-password': currentPass }
+                });
+                if (!response.ok) return false;
+                
+                const data = await response.json();
+                const table = document.getElementById('appointmentTable');
+                table.innerHTML = '';
+
+                data.forEach(app => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-brand-black/5 hover:bg-white transition-colors';
+                    const statusClass = app.status === 'POTWIERDZONA' ? 'text-green-600' : 'text-brand-brass font-bold';
+                    
+                    row.innerHTML = `
+                        <td class="py-6 px-6">
+                            <div class="font-bold uppercase tracking-tighter text-lg">${app.name}</div>
+                            <div class="font-mono text-[10px] text-gray-400 mt-1">${app.phone}</div>
+                        </td>
+                        <td class="py-6 px-6 font-mono text-xs uppercase tracking-widest text-brand-brass">${app.provider === 'ANY' ? 'Pierwszy wolny' : app.provider}</td>
+                        <td class="py-6 px-6 text-xs text-gray-500 italic max-w-xs overflow-hidden text-ellipsis">${app.reason || '—'}</td>
+                        <td class="py-6 px-6 font-mono text-xs">${app.date} | ${app.time}</td>
+                        <td class="py-6 px-6"><span class="${statusClass} text-[10px] font-mono tracking-widest uppercase">${app.status}</span></td>
+                        <td class="py-6 px-6 text-right">
+                            ${app.status === 'OCZEKUJĄCA' ? 
+                                `<button onclick="updateStatus(${app.id}, 'POTWIERDZONA')" class="bg-brand-black text-white px-4 py-2 font-mono text-[9px] uppercase tracking-widest hover:bg-brand-brass transition-colors">Potwierdź</button>` 
+                                : 
+                                `<button onclick="updateStatus(${app.id}, 'OCZEKUJĄCA')" class="border border-brand-black/10 px-4 py-2 font-mono text-[9px] uppercase tracking-widest hover:bg-gray-200 transition-colors">Cofnij</button>`
+                            }
+                        </td>
+                    `;
+                    table.appendChild(row);
+                });
+                return true;
+            } catch (error) {
+                return false;
+            }
+        }
+
+        async function updateStatus(id, newStatus) {
+            await fetch(`/api/admin/appointments/${id}`, {
+                method: 'PATCH',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'x-admin-password': currentPass
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+            loadAppointments();
+        }
+    </script>
+</body>
+</html>

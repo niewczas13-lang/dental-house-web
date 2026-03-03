@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dental House | Katarzyna Giemza</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#0A0A0A',
+                            white: '#FFFFFF',
+                            brass: '#B59461',
+                            stone: '#F2F2F2',
+                            graphite: '#1F1F1F'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0A0A0A; color: #FFFFFF; }
+        .text-outline {
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.4);
+            color: transparent;
+        }
+        .img-container { overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.05); }
+        .img-container img { transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+        .img-container:hover img { transform: scale(1.08); }
+        .vertical-text { writing-mode: vertical-rl; }
+    </style>
+</head>
+<body class="font-sans antialiased overflow-x-hidden text-brand-white">
+
+    <!-- Nawigacja -->
+    <nav class="fixed w-full z-50 mix-blend-difference px-6 py-8 flex justify-between items-center">
+        <div class="flex items-center">
+            <img src="logo.png" alt="Dental House" class="h-8 grayscale invert">
+        </div>
+        <div class="hidden md:flex items-center space-x-12 font-mono text-[10px] tracking-[0.4em] uppercase">
+            <a href="#space" class="hover:text-brand-brass transition-colors">01. Gabinet</a>
+            <a href="#expertise" class="hover:text-brand-brass transition-colors">02. Technologia</a>
+            <a href="#services" class="hover:text-brand-brass transition-colors">03. Specjalizacje</a>
+            <button onclick="toggleBooking()" class="border border-white/20 px-8 py-3 hover:bg-white hover:text-black transition-all">Kontakt</button>
+        </div>
+    </nav>
+
+    <!-- Modal Rezerwacji -->
+    <div id="bookingModal" class="fixed inset-0 z-[100] hidden bg-brand-black/95 backdrop-blur-xl flex items-center justify-center p-6">
+        <div class="bg-brand-stone text-brand-black max-w-xl w-full p-12 relative border border-brand-black">
+            <button onclick="toggleBooking()" class="absolute top-6 right-6 text-brand-black font-mono text-xl">✕</button>
+            <span class="font-mono text-[10px] text-brand-brass mb-6 block uppercase tracking-[0.5em]">Rezerwacja Terminów</span>
+            <h2 class="text-4xl font-900 uppercase tracking-tighter mb-8">Wstępny Termin.</h2>
+            
+            <form id="bookingForm" class="space-y-6">
+                <div>
+                    <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-2">Imię i Nazwisko</label>
+                    <input type="text" id="name" required class="w-full bg-transparent border-b border-brand-black/20 py-3 focus:outline-none focus:border-brand-brass font-medium">
+                </div>
+                <div>
+                    <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-2">Telefon Kontaktowy</label>
+                    <input type="tel" id="phone" required class="w-full bg-transparent border-b border-brand-black/20 py-3 focus:outline-none focus:border-brand-brass font-medium">
+                </div>
+                <div class="grid grid-cols-2 gap-8">
+                    <div>
+                        <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-2">Lekarz / Specjalista</label>
+                        <select id="provider" required onchange="checkSlotsTrigger()" class="w-full bg-transparent border-b border-brand-black/20 py-3 focus:outline-none focus:border-brand-brass font-medium">
+                            <option value="ANY">Pierwszy wolny termin</option>
+                            <option value="Katarzyna Giemza">dr Katarzyna Giemza</option>
+                            <option value="Filip">dr Filip</option>
+                            <option value="Magda">dr Magda (Higienistka)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-2">Data</label>
+                        <input type="date" id="date" required onchange="checkSlotsTrigger()" class="w-full bg-transparent border-b border-brand-black/20 py-3 focus:outline-none focus:border-brand-brass font-medium">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-2">Cel wizyty / Komentarz</label>
+                    <input type="text" id="reason" placeholder="np. przegląd, ból zęba, higienizacja" class="w-full bg-transparent border-b border-brand-black/20 py-3 focus:outline-none focus:border-brand-brass font-medium">
+                </div>
+                
+                <div id="slotSection" class="hidden">
+                    <label class="font-mono text-[9px] uppercase tracking-widest text-gray-500 block mb-4">Dostępne Godziny</label>
+                    <div id="slotsGrid" class="grid grid-cols-4 gap-2">
+                        <!-- Sloty będą ładowane dynamicznie -->
+                    </div>
+                    <input type="hidden" id="selectedTime" required>
+                </div>
+
+                <button type="submit" id="submitBooking" class="w-full bg-brand-black text-white py-5 font-mono text-[10px] uppercase tracking-[0.3em] font-bold hover:bg-brand-brass transition-all mt-8 disabled:opacity-30">Wyślij Zgłoszenie</button>
+            </form>
+            <div id="bookingMsg" class="hidden mt-6 p-4 bg-brand-brass text-white font-mono text-[10px] uppercase tracking-widest leading-relaxed"></div>
+        </div>
+    </div>
+
+    <!-- Skrypt Rezerwacji -->
+    <script>
+        const ALL_SLOTS = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
+
+        function toggleBooking() {
+            const modal = document.getElementById('bookingModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function checkSlotsTrigger() {
+            const date = document.getElementById('date').value;
+            const provider = document.getElementById('provider').value;
+            if (date && provider) {
+                loadSlots(date, provider);
+            }
+        }
+
+        async function loadSlots(date, provider) {
+            const grid = document.getElementById('slotsGrid');
+            const section = document.getElementById('slotSection');
+            grid.innerHTML = '';
+            section.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`/api/busy-slots?date=${date}&provider=${provider}`);
+                const busySlots = await response.json();
+
+                ALL_SLOTS.forEach(time => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.innerText = time;
+                    const isBusy = busySlots.includes(time);
+                    
+                    btn.className = isBusy 
+                        ? 'p-2 border border-brand-black/5 text-gray-300 cursor-not-allowed font-mono text-[10px]' 
+                        : 'p-2 border border-brand-black/20 text-brand-black hover:bg-brand-brass hover:text-white transition-all font-mono text-[10px] slot-btn';
+                    
+                    btn.disabled = isBusy;
+                    if (!isBusy) {
+                        btn.onclick = () => selectTime(btn, time);
+                    }
+                    grid.appendChild(btn);
+                });
+            } catch (error) {
+                console.error('Błąd ładowania slotów:', error);
+            }
+        }
+
+        function selectTime(btn, time) {
+            document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('bg-brand-black', 'text-white'));
+            btn.classList.add('bg-brand-black', 'text-white');
+            document.getElementById('selectedTime').value = time;
+        }
+
+        document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const time = document.getElementById('selectedTime').value;
+            if (!time) return alert('Wybierz godzinę wizyty.');
+
+            const btn = document.getElementById('submitBooking');
+            const msg = document.getElementById('bookingMsg');
+            btn.innerText = 'WYSYŁANIE...';
+            btn.disabled = true;
+
+            const data = {
+                name: document.getElementById('name').value,
+                phone: document.getElementById('phone').value,
+                date: document.getElementById('date').value,
+                provider: document.getElementById('provider').value,
+                reason: document.getElementById('reason').value,
+                time: time
+            };
+
+            try {
+                const response = await fetch('/api/book', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                msg.innerText = result.message;
+                msg.classList.remove('hidden');
+                e.target.reset();
+                document.getElementById('slotSection').classList.add('hidden');
+                setTimeout(() => {
+                    toggleBooking();
+                    msg.classList.add('hidden');
+                    btn.innerText = 'WYŚLIJ ZGŁOSZENIE';
+                    btn.disabled = false;
+                }, 4000);
+            } catch (error) {
+                alert('Błąd połączenia z serwerem. Spróbuj później.');
+                btn.innerText = 'WYŚLIJ ZGŁOSZENIE';
+                btn.disabled = false;
+            }
+        });
+    </script>
+
+    <!-- Hero -->
+    <section class="relative h-screen flex flex-col justify-center items-center overflow-hidden">
+        <div class="absolute inset-0 z-0">
+             <div class="absolute inset-0 bg-brand-black/50 z-10"></div>
+             <img src="6.jpg" alt="Narzędzia" class="w-full h-full object-cover grayscale">
+        </div>
+
+        <div class="relative z-20 text-center space-y-6 max-w-5xl px-6">
+            <span class="font-mono text-brand-brass text-xs tracking-[0.6em] uppercase block mb-4">Radom / Stomatologia Estetyczna</span>
+            <h1 class="text-5xl md:text-[100px] font-900 leading-[0.9] uppercase tracking-tighter">
+                DENTAL HOUSE<br><span class="text-outline">KATARZYNA GIEMZA</span>
+            </h1>
+            <div class="flex flex-col md:flex-row justify-center items-center gap-8 pt-12">
+                <p class="font-mono text-[10px] tracking-[0.2em] uppercase text-white/50 max-w-xs text-center md:text-left">
+                    Precyzja w każdym detalu. <br>Nowoczesne standardy 2026.
+                </p>
+                <div class="h-px w-12 bg-brand-brass hidden md:block"></div>
+                <a href="#contact" class="font-mono text-[10px] tracking-[0.4em] uppercase border-b border-brand-brass pb-2 hover:text-brand-brass transition-colors">Zarezerwuj wizytę</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sekcja 01: Gabinet (Jasna) -->
+    <section id="space" class="py-32 bg-brand-white text-brand-black">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-start mb-24">
+                <div class="max-w-3xl">
+                    <span class="font-mono text-[10px] text-brand-brass mb-6 block uppercase tracking-[0.5em]">01. Przestrzeń i Komfort</span>
+                    <h2 class="text-5xl md:text-8xl font-900 uppercase tracking-tighter leading-none mb-10">
+                        Twój spokój.
+                    </h2>
+                    <p class="text-xl font-medium leading-snug max-w-xl">
+                        Zaprojektowaliśmy Dental House jako miejsce, w którym nowoczesna architektura spotyka się z najwyższym standardem opieki medycznej.
+                    </p>
+                </div>
+                <div class="mt-12 md:mt-0 vertical-text font-mono text-[9px] uppercase tracking-[0.3em] text-gray-400 hidden md:block">
+                    Interior Design / Poczekalnia & Rejestracja
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8 items-start">
+                <div class="img-container aspect-[3/4] md:translate-y-20">
+                    <img src="1.jpg" alt="Poczekalnia" class="w-full h-full object-cover">
+                    <div class="absolute top-8 left-8 bg-brand-black text-white px-6 py-3 font-mono text-[10px] uppercase tracking-widest">
+                        Wnętrze
+                    </div>
+                </div>
+                <div class="img-container aspect-[3/4]">
+                    <img src="2.jpg" alt="Rejestracja" class="w-full h-full object-cover">
+                    <div class="absolute bottom-8 right-8 bg-brand-brass text-brand-black px-6 py-3 font-mono text-[10px] uppercase tracking-widest">
+                        Rejestracja
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sekcja 02: Transparentność (Ciemna) -->
+    <section id="expertise" class="py-32 bg-brand-black border-y border-white/5">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-2 gap-20 items-center">
+                <div class="space-y-12">
+                    <span class="font-mono text-[10px] text-brand-brass mb-6 block uppercase tracking-[0.5em]">02. Diagnostyka Cyfrowa</span>
+                    <h3 class="text-5xl md:text-7xl font-900 uppercase tracking-tighter leading-none">Wiesz, co<br>się dzieje.</h3>
+                    <div class="grid grid-cols-1 gap-8 pt-8">
+                        <div class="border-l border-brand-brass pl-6 space-y-2">
+                            <h4 class="font-bold uppercase text-sm">Kamera Wewnątrzustna</h4>
+                            <p class="font-mono text-[10px] text-white/40 uppercase tracking-widest leading-loose">Wszystko tłumaczymy, pokazując obraz z kamery na monitorze w czasie rzeczywistym. Pełna świadomość procesu leczenia.</p>
+                        </div>
+                        <div class="border-l border-white/10 pl-6 space-y-2">
+                            <h4 class="font-bold uppercase text-sm">Zrozumiały Plan</h4>
+                            <p class="font-mono text-[10px] text-white/40 uppercase tracking-widest leading-loose">Zalecenia, które są słuszne i jasno objaśnione. Bez naciągania na zbędne wizyty.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="img-container aspect-[4/5]">
+                    <img src="3.jpg" alt="Diagnostyka" class="w-full h-full object-cover grayscale">
+                    <div class="absolute inset-0 bg-brand-brass/10 mix-blend-overlay"></div>
+                    <div class="absolute bottom-6 left-6 bg-brand-black/80 backdrop-blur-md p-4 border border-white/10">
+                        <p class="font-mono text-[9px] uppercase tracking-widest">Precyzja i Edukacja</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sekcja 03: Specjalizacje (Jasna) -->
+    <section id="services" class="py-32 bg-brand-stone text-brand-black">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-24">
+                <div class="max-w-3xl">
+                    <span class="font-mono text-[10px] text-brand-brass mb-6 block uppercase tracking-[0.5em]">03. Zakres Opieki</span>
+                    <h2 class="text-5xl md:text-8xl font-900 uppercase tracking-tighter leading-none mb-10">
+                        Cała Rodzina.
+                    </h2>
+                </div>
+                <div class="mt-8 md:mt-0 font-mono text-[9px] uppercase tracking-[0.3em] text-gray-400">
+                    Zespół dr Katarzyny, dr Filipa i dr Magdy
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-px bg-brand-black/10 border border-brand-black/10">
+                <!-- Usługa 1 -->
+                <div class="bg-brand-stone p-10 space-y-8 hover:bg-brand-white transition-colors group">
+                    <span class="font-mono text-brand-brass text-xs">/ 01</span>
+                    <h3 class="text-2xl font-900 uppercase tracking-tighter leading-none">Profilaktyka &<br>Estetyka</h3>
+                    <ul class="font-mono text-[10px] text-brand-black/60 uppercase tracking-widest space-y-3 leading-relaxed">
+                        <li>— Delikatna higienizacja</li>
+                        <li>— Bonding i licówki</li>
+                        <li>— Wybielanie laserowe</li>
+                        <li>— Bezbolesne leczenie</li>
+                    </ul>
+                </div>
+                <!-- Usługa 2 -->
+                <div class="bg-brand-stone p-10 space-y-8 hover:bg-brand-white transition-colors group border-x border-brand-black/10">
+                    <span class="font-mono text-brand-brass text-xs">/ 02</span>
+                    <h3 class="text-2xl font-900 uppercase tracking-tighter leading-none">Stomatologia<br>Dziecięca</h3>
+                    <ul class="font-mono text-[10px] text-brand-black/60 uppercase tracking-widest space-y-3 leading-relaxed">
+                        <li>— Wizyty adaptacyjne (2-3 lata)</li>
+                        <li>— Naklejki i nagrody</li>
+                        <li>— Książeczki Kicia Kocia</li>
+                        <li>— Czarowanie opornych :)</li>
+                    </ul>
+                </div>
+                <!-- Usługa 3 -->
+                <div class="bg-brand-stone p-10 space-y-8 hover:bg-brand-white transition-colors group">
+                    <span class="font-mono text-brand-brass text-xs">/ 03</span>
+                    <h3 class="text-2xl font-900 uppercase tracking-tighter leading-none">Chirurgia &<br>Protetyka</h3>
+                    <ul class="font-mono text-[10px] text-brand-black/60 uppercase tracking-widest space-y-3 leading-relaxed">
+                        <li>— Usuwanie ósemek</li>
+                        <li>— Korony i mosty</li>
+                        <li>— Implanty premium</li>
+                        <li>— Trudne przypadki</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sekcja 04: Opinie (Ciemna) -->
+    <section class="py-32 bg-brand-black overflow-hidden">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-12 gap-12 items-center">
+                <div class="md:col-span-4">
+                    <span class="font-mono text-[10px] text-brand-brass mb-6 block uppercase tracking-[0.5em]">04. Zaufanie</span>
+                    <h2 class="text-5xl font-900 uppercase tracking-tighter leading-none mb-8">Waszymi<br>Słowami.</h2>
+                </div>
+                <div class="md:col-span-8">
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="p-8 border border-white/5 space-y-6">
+                            <p class="text-lg italic font-light text-white/80 leading-relaxed">"W gabinecie czujesz się zaopiekowana i spokojna – nie tylko jako pacjent, ale jako człowiek. Polecam każdemu, kto szuka czegoś więcej niż tylko szybkiej usługi."</p>
+                            <p class="font-mono text-[10px] uppercase tracking-widest text-brand-brass">— Małgorzata Ziętek</p>
+                        </div>
+                        <div class="p-8 border border-white/5 space-y-6">
+                            <p class="text-lg italic font-light text-white/80 leading-relaxed">"Sposób w jaki Pani Kasia zaczarowała mojego opornego synka... nie mogłam uwierzyć w to co widzę :) normalnie współpracował! Bardzo polecam wszystkim."</p>
+                            <p class="font-mono text-[10px] uppercase tracking-widest text-brand-brass">— Maja Matysiak</p>
+                        </div>
+                        <div class="p-8 border border-white/5 space-y-6">
+                            <p class="text-lg italic font-light text-white/80 leading-relaxed">"Profesjonalizm, miła atmosfera oraz cierpliwość Pana dr Filipa, który wszystko dokładnie mi objaśnił zasługuje na więcej niż 5 gwiazdek."</p>
+                            <p class="font-mono text-[10px] uppercase tracking-widest text-brand-brass">— Aleksandra Nakoneczka</p>
+                        </div>
+                        <div class="p-8 border border-white/5 space-y-6 flex flex-col justify-center items-center text-center">
+                            <p class="text-4xl font-900 text-brand-brass">4.9 / 5</p>
+                            <p class="font-mono text-[10px] uppercase tracking-widest text-white/40 mt-2">Ponad 100 opinii Google</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="contact" class="bg-brand-black text-white pt-32 pb-12">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-12 gap-16 border-t border-white/10 pt-24 mb-24">
+                <div class="md:col-span-7">
+                    <h2 class="text-5xl md:text-[80px] font-900 uppercase tracking-tighter leading-none mb-12">
+                        Zacznijmy od <br> <span class="text-brand-brass text-outline">Konsultacji.</span>
+                    </h2>
+                    <div class="flex flex-wrap gap-4">
+                        <button onclick="toggleBooking()" class="bg-brand-white text-brand-black px-10 py-5 font-mono text-[10px] uppercase tracking-[0.3em] font-bold hover:bg-brand-brass transition-all">Rezerwuj termin</button>
+                        <a href="tel:+48690680012" class="border border-white/20 px-10 py-5 font-mono text-[10px] uppercase tracking-[0.3em] hover:bg-white hover:text-black transition-all">Zadzwoń teraz</a>
+                    </div>
+                </div>
+                <div class="md:col-span-5 space-y-12 font-mono text-[10px] uppercase tracking-[0.3em]">
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="space-y-4">
+                            <p class="text-brand-brass">Lokalizacja</p>
+                            <p class="leading-loose text-white/60">Marii Skłodowskiej-Curie 6/1<br>26-610 Radom</p>
+                        </div>
+                        <div class="space-y-4">
+                            <p class="text-brand-brass">Media</p>
+                            <div class="flex flex-col space-y-2 text-white/60">
+                                <a href="#" class="hover:text-white transition-colors">Instagram</a>
+                                <a href="#" class="hover:text-white transition-colors">Facebook</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-8 border-t border-white/5 flex flex-col space-y-4">
+                        <div>
+                            <p class="text-brand-brass mb-2 text-[9px]">Telefon</p>
+                            <p class="text-white text-lg font-bold tracking-normal">+48 690 680 012</p>
+                        </div>
+                        <div>
+                            <p class="text-brand-brass mb-2 text-[9px]">Godziny przyjęć</p>
+                            <p class="text-white/60">Pon - Pt: 09:00 — 18:00</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-col md:flex-row justify-between items-center font-mono text-[8px] uppercase tracking-[0.5em] text-white/20">
+                <p>&copy; 2026 Dental House | Katarzyna Giemza</p>
+                <p class="mt-4 md:mt-0">Design & Precyzja</p>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>
